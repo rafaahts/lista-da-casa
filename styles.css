@@ -245,3 +245,15 @@ dialog h2 { font-size: 19px; font-weight: 500; }
   .item .check:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
   .item.urg .check:hover { background: var(--red); border-color: var(--red); }
 }
+
+/* catálogo: abinhas Lista A–Z / Categorias */
+.pk-modo { margin: 0 16px 8px; }
+.pk-chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pk-chips::-webkit-scrollbar { display: none; }
+.pk-chips button { flex-shrink: 0; padding: 7px 12px; border-radius: 20px; border: 1px solid var(--line); background: var(--white); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.pk-chips button.on { background: var(--navy); border-color: var(--navy); color: var(--paper); }
+.pk-cat { display: flex; align-items: baseline; justify-content: space-between; font-size: 15px; padding-top: 12px; }
+.pk-cat span { font-size: 12px; font-weight: 600; color: var(--green); }
+.pk-row small { display: block; font-size: 12px; color: #8C98AA; margin-top: 1px; }
+.pk-row > span:first-child { padding: 6px 0; }
+.pk-list.sem-az { padding-right: 16px; }

@@ -36,45 +36,43 @@ const NIVEIS = [
   { k: 'cheio', t: 'Cheio', p: 100 },
 ];
 const PARENTESCOS = ['Pai', 'Mãe', 'Marido', 'Esposa', 'Filho', 'Filha', 'Avô', 'Avó', 'Irmão', 'Irmã', 'Tio', 'Tia', 'Neto', 'Neta', 'Outro'];
-// Lista padrão de produtos de mercado (dá para adicionar qualquer outro escrevendo).
-const CATALOGO = [
-  // mercearia
-  'Arroz', 'Feijão', 'Feijão preto', 'Açúcar', 'Açúcar mascavo', 'Adoçante', 'Café', 'Café em cápsula', 'Chá', 'Sal', 'Óleo', 'Azeite',
-  'Macarrão', 'Macarrão instantâneo', 'Farinha de trigo', 'Farinha de mandioca', 'Farofa pronta', 'Fubá', 'Aveia', 'Granola', 'Tapioca',
-  'Polvilho', 'Fermento', 'Amido de milho', 'Gelatina', 'Leite em pó', 'Achocolatado', 'Cereal matinal', 'Mel', 'Geleia', 'Pasta de amendoim',
-  'Molho de tomate', 'Extrato de tomate', 'Milho em lata', 'Ervilha em lata', 'Seleta de legumes', 'Atum', 'Sardinha', 'Azeitona', 'Palmito',
-  'Maionese', 'Ketchup', 'Mostarda', 'Molho shoyu', 'Vinagre', 'Tempero pronto', 'Caldo de galinha', 'Caldo de carne', 'Orégano', 'Pimenta-do-reino',
-  'Colorau', 'Canela', 'Lentilha', 'Grão-de-bico', 'Pipoca', 'Biscoito', 'Biscoito recheado', 'Bolacha de água e sal', 'Torrada', 'Chocolate', 'Bala', 'Salgadinho',
-  // padaria e frios
-  'Pão francês', 'Pão de forma', 'Pão de queijo', 'Bolo', 'Queijo muçarela', 'Queijo prato', 'Queijo ralado', 'Presunto', 'Peito de peru', 'Mortadela', 'Salame',
-  // laticínios e ovos
-  'Leite', 'Leite condensado', 'Creme de leite', 'Manteiga', 'Margarina', 'Requeijão', 'Iogurte', 'Ovos', 'Queijo minas', 'Cream cheese',
-  // carnes
-  'Carne moída', 'Bife', 'Patinho', 'Acém', 'Costela', 'Picanha', 'Frango', 'Peito de frango', 'Coxa de frango', 'Linguiça', 'Salsicha', 'Bacon',
-  'Carne de porco', 'Peixe', 'Filé de tilápia', 'Camarão', 'Hambúrguer', 'Nuggets', 'Empanado',
-  // hortifrúti
-  'Banana', 'Maçã', 'Laranja', 'Limão', 'Mamão', 'Melancia', 'Melão', 'Uva', 'Abacaxi', 'Manga', 'Morango', 'Pera', 'Abacate', 'Kiwi', 'Maracujá',
-  'Tomate', 'Cebola', 'Alho', 'Batata', 'Batata-doce', 'Mandioca', 'Cenoura', 'Beterraba', 'Abobrinha', 'Abóbora', 'Berinjela', 'Chuchu', 'Pepino',
-  'Pimentão', 'Alface', 'Rúcula', 'Couve', 'Repolho', 'Brócolis', 'Couve-flor', 'Espinafre', 'Cheiro-verde', 'Cebolinha', 'Salsinha', 'Gengibre', 'Milho verde', 'Vagem',
-  // congelados
-  'Pizza congelada', 'Lasanha congelada', 'Batata frita congelada', 'Sorvete', 'Polpa de fruta', 'Pão de queijo congelado',
-  // bebidas
-  'Água', 'Água com gás', 'Suco', 'Suco em pó', 'Refrigerante', 'Cerveja', 'Vinho', 'Energético', 'Chá gelado', 'Água de coco',
-  // higiene
-  'Papel higiênico', 'Sabonete', 'Sabonete líquido', 'Shampoo', 'Condicionador', 'Creme de cabelo', 'Pasta de dente', 'Escova de dente', 'Fio dental',
-  'Enxaguante bucal', 'Desodorante', 'Absorvente', 'Aparelho de barbear', 'Espuma de barbear', 'Algodão', 'Cotonete', 'Hidratante', 'Protetor solar',
-  'Lenço umedecido', 'Fralda', 'Pomada para assadura',
-  // limpeza
-  'Detergente', 'Sabão em pó', 'Sabão líquido', 'Sabão em barra', 'Amaciante', 'Água sanitária', 'Desinfetante', 'Limpador multiuso', 'Álcool',
-  'Lustra-móveis', 'Limpa-vidros', 'Tira-manchas', 'Esponja', 'Palha de aço', 'Pano de chão', 'Pano de prato', 'Flanela', 'Vassoura', 'Rodo',
-  'Saco de lixo', 'Papel toalha', 'Guardanapo', 'Papel alumínio', 'Filme plástico', 'Saco para freezer', 'Luva de limpeza', 'Inseticida',
-  'Pastilha sanitária', 'Fósforo', 'Vela', 'Pilha', 'Lâmpada',
-  // pets
-  'Ração de cachorro', 'Ração de gato', 'Areia de gato', 'Petisco para pet',
+// Lista padrão de produtos de mercado, separada como nas seções do mercado.
+// (Dá para adicionar qualquer outro escrevendo; esses vão para "Outros".)
+const CATEGORIAS = [
+  ['Cesta básica', ['Arroz', 'Feijão', 'Feijão preto', 'Açúcar', 'Açúcar mascavo', 'Sal', 'Óleo', 'Azeite', 'Macarrão', 'Macarrão instantâneo',
+    'Farinha de trigo', 'Farinha de mandioca', 'Farofa pronta', 'Fubá', 'Amido de milho', 'Fermento', 'Lentilha', 'Grão-de-bico',
+    'Molho de tomate', 'Extrato de tomate', 'Milho em lata', 'Ervilha em lata', 'Seleta de legumes', 'Atum', 'Sardinha', 'Azeitona', 'Palmito']],
+  ['Café da manhã', ['Café', 'Café em cápsula', 'Chá', 'Adoçante', 'Achocolatado', 'Leite em pó', 'Cereal matinal', 'Aveia', 'Granola', 'Tapioca',
+    'Polvilho', 'Mel', 'Geleia', 'Pasta de amendoim', 'Torrada', 'Biscoito', 'Biscoito recheado', 'Bolacha de água e sal']],
+  ['Hortifrúti', ['Banana', 'Maçã', 'Laranja', 'Limão', 'Mamão', 'Melancia', 'Melão', 'Uva', 'Abacaxi', 'Manga', 'Morango', 'Pera', 'Abacate', 'Kiwi',
+    'Maracujá', 'Tomate', 'Cebola', 'Alho', 'Batata', 'Batata-doce', 'Mandioca', 'Cenoura', 'Beterraba', 'Abobrinha', 'Abóbora', 'Berinjela', 'Chuchu',
+    'Pepino', 'Pimentão', 'Alface', 'Rúcula', 'Couve', 'Repolho', 'Brócolis', 'Couve-flor', 'Espinafre', 'Cheiro-verde', 'Cebolinha', 'Salsinha',
+    'Gengibre', 'Milho verde', 'Vagem']],
+  ['Açougue e peixaria', ['Carne moída', 'Bife', 'Patinho', 'Acém', 'Costela', 'Picanha', 'Frango', 'Peito de frango', 'Coxa de frango', 'Linguiça',
+    'Salsicha', 'Bacon', 'Carne de porco', 'Peixe', 'Filé de tilápia', 'Camarão', 'Hambúrguer']],
+  ['Frios e laticínios', ['Leite', 'Leite condensado', 'Creme de leite', 'Manteiga', 'Margarina', 'Requeijão', 'Iogurte', 'Ovos', 'Queijo muçarela',
+    'Queijo prato', 'Queijo minas', 'Queijo ralado', 'Cream cheese', 'Presunto', 'Peito de peru', 'Mortadela', 'Salame']],
+  ['Padaria', ['Pão francês', 'Pão de forma', 'Pão de queijo', 'Bolo']],
+  ['Temperos e molhos', ['Maionese', 'Ketchup', 'Mostarda', 'Molho shoyu', 'Vinagre', 'Tempero pronto', 'Caldo de galinha', 'Caldo de carne',
+    'Orégano', 'Pimenta-do-reino', 'Colorau', 'Canela']],
+  ['Congelados', ['Pizza congelada', 'Lasanha congelada', 'Batata frita congelada', 'Pão de queijo congelado', 'Nuggets', 'Empanado', 'Polpa de fruta', 'Sorvete']],
+  ['Bebidas', ['Água', 'Água com gás', 'Suco', 'Suco em pó', 'Refrigerante', 'Cerveja', 'Vinho', 'Energético', 'Chá gelado', 'Água de coco']],
+  ['Doces e petiscos', ['Chocolate', 'Bala', 'Salgadinho', 'Pipoca', 'Gelatina']],
+  ['Limpeza', ['Detergente', 'Sabão em pó', 'Sabão líquido', 'Sabão em barra', 'Amaciante', 'Água sanitária', 'Desinfetante', 'Limpador multiuso',
+    'Álcool', 'Lustra-móveis', 'Limpa-vidros', 'Tira-manchas', 'Esponja', 'Palha de aço', 'Pano de chão', 'Pano de prato', 'Flanela', 'Vassoura',
+    'Rodo', 'Saco de lixo', 'Luva de limpeza', 'Inseticida', 'Pastilha sanitária']],
+  ['Higiene e beleza', ['Papel higiênico', 'Sabonete', 'Sabonete líquido', 'Shampoo', 'Condicionador', 'Creme de cabelo', 'Pasta de dente',
+    'Escova de dente', 'Fio dental', 'Enxaguante bucal', 'Desodorante', 'Absorvente', 'Aparelho de barbear', 'Espuma de barbear', 'Algodão',
+    'Cotonete', 'Hidratante', 'Protetor solar']],
+  ['Bebê', ['Fralda', 'Lenço umedecido', 'Pomada para assadura']],
+  ['Pet', ['Ração de cachorro', 'Ração de gato', 'Areia de gato', 'Petisco para pet']],
+  ['Utilidades', ['Papel toalha', 'Guardanapo', 'Papel alumínio', 'Filme plástico', 'Saco para freezer', 'Fósforo', 'Vela', 'Pilha', 'Lâmpada']],
 ];
+const CATALOGO = CATEGORIAS.flatMap(([, itens]) => itens);
+const CATEGORIA_DE = new Map(CATEGORIAS.flatMap(([c, itens]) => itens.map((n) => [n.toLowerCase(), c])));
 
 // ---------- estado ----------
-const S = { user: null, profile: null, casa: null, itens: [], tab: 'lista', unsubs: [], mostrarCasa: false, pickerAberto: false, pickCriados: new Set(), busca: '' };
+const S = { user: null, profile: null, casa: null, itens: [], tab: 'lista', unsubs: [], mostrarCasa: false, pickerAberto: false, pickCriados: new Set(), busca: '', pkModo: (() => { try { return localStorage.getItem('pkModo') || 'az'; } catch { return 'az'; } })() };
 const app = $('#app');
 
 const meuNick = () => S.casa?.membros?.[S.user?.uid]?.nick || S.profile?.nickname || 'alguém';
@@ -258,7 +256,7 @@ async function colocarNaLista(nomeBruto) {
     return existente.id;
   }
   return B.addItem(S.casa.id, {
-    nome: nome[0].toUpperCase() + nome.slice(1), qtd: '', ...patchNivel('acabou'), urgente: false,
+    nome: nome[0].toUpperCase() + nome.slice(1), categoria: categoriaDe(nome), qtd: '', ...patchNivel('acabou'), urgente: false,
     por: meuNick(), porUid: S.user.uid, compradoEm: null,
   });
 }
@@ -346,6 +344,11 @@ function abrirCatalogo() {
       ${ic('search')}
       <input id="pkBusca" type="search" placeholder="Escreva ou procure um produto" autocomplete="off" enterkeyhint="done" aria-label="Escreva ou procure um produto">
     </div>
+    <div class="seg pk-modo" role="tablist">
+      <button type="button" role="tab" data-modo="az">Lista A–Z</button>
+      <button type="button" role="tab" data-modo="cat">Categorias</button>
+    </div>
+    <div class="pk-chips" id="pkChips"></div>
     <div class="pk-body">
       <div class="pk-list" id="pkList"></div>
       <div class="az" id="az" aria-hidden="true">${ALFABETO.map((l) => `<span data-l="${l}">${l}</span>`).join('')}</div>
@@ -372,9 +375,36 @@ function abrirCatalogo() {
     alternarNoCatalogo(b.dataset.nome);
     if (b.classList.contains('pk-novo')) { busca.value = ''; S.busca = ''; desenharCatalogo(true); }
   };
+  el.querySelectorAll('[data-modo]').forEach((t) => t.onclick = () => {
+    S.pkModo = t.dataset.modo;
+    try { localStorage.setItem('pkModo', S.pkModo); } catch {}
+    desenharCatalogo(true);
+  });
+  $('#pkChips').onclick = (e) => {
+    const c = e.target.closest('[data-cat]');
+    if (!c) return;
+    const alvo = document.getElementById(c.dataset.cat);
+    if (alvo) $('#pkList').scrollTop = alvo.offsetTop;
+  };
+  $('#pkList').addEventListener('scroll', marcarCategoriaAtual, { passive: true });
   ligarIndice();
   desenharCatalogo(true);
 }
+
+// destaca a categoria que está no topo da lista enquanto rola
+function marcarCategoriaAtual() {
+  if (S.pkModo !== 'cat' || S.busca.trim()) return;
+  const lista = $('#pkList');
+  let atual = null;
+  lista.querySelectorAll('.pk-letter[data-cat-id]').forEach((h) => { if (h.offsetTop <= lista.scrollTop + 4) atual = h.id; });
+  $('#pkChips').querySelectorAll('[data-cat]').forEach((c) => {
+    const on = c.dataset.cat === atual;
+    if (on && !c.classList.contains('on')) c.scrollIntoView({ block: 'nearest', inline: 'center' });
+    c.classList.toggle('on', on);
+  });
+}
+
+const categoriaDe = (nome) => CATEGORIA_DE.get(nome.toLowerCase()) || 'Outros';
 
 function nomesDoCatalogo() {
   const vistos = new Map();
@@ -393,7 +423,7 @@ function desenharCatalogo(irProTopo = false) {
     const it = acharItem(nome);
     const on = it && precisaComprar(it);
     return `<button class="pk-row ${on ? 'on' : ''}" data-nome="${esc(nome)}" aria-pressed="${!!on}">
-      <span>${esc(nome)}</span>${on ? `<span class="pk-state">${ic('check')} Na lista</span>` : `<span class="pk-add">${ic('plus')}</span>`}</button>`;
+      <span>${esc(nome)}${S.pkModo !== 'cat' ? `<small>${esc(categoriaDe(nome))}</small>` : ''}</span>${on ? `<span class="pk-state">${ic('check')} Na lista</span>` : `<span class="pk-add">${ic('plus')}</span>`}</button>`;
   };
   let h = '';
   if (q) {
@@ -402,6 +432,15 @@ function desenharCatalogo(irProTopo = false) {
     if (!exato) h += `<button class="pk-row pk-novo" data-nome="${esc(S.busca.trim())}">${ic('plus')}<span>Adicionar "<b>${esc(S.busca.trim())}</b>"</span></button>`;
     h += achados.map(linha).join('');
     if (!achados.length) h += '<p class="pk-vazio">Nenhum produto com esse nome na lista padrão. Toque acima para adicionar mesmo assim.</p>';
+  } else if (S.pkModo === 'cat') {
+    const grupos = [...CATEGORIAS.map(([c]) => c), 'Outros'];
+    grupos.forEach((c, k) => {
+      const doGrupo = nomes.filter((n) => categoriaDe(n) === c).sort((x, y) => x.localeCompare(y, 'pt'));
+      if (!doGrupo.length) return;
+      const naLista = doGrupo.filter((n) => { const it = acharItem(n); return it && precisaComprar(it); }).length;
+      h += `<h3 class="pk-letter pk-cat" id="cat-${k}" data-cat-id="1">${esc(c)}<span>${naLista ? `${naLista} na lista` : ''}</span></h3>`;
+      h += doGrupo.map(linha).join('');
+    });
   } else {
     let atual = '';
     for (const n of nomes) {
@@ -412,8 +451,23 @@ function desenharCatalogo(irProTopo = false) {
   }
   lista.innerHTML = h;
   lista.scrollTop = irProTopo ? 0 : topo;
+  const modoCat = S.pkModo === 'cat';
+  document.querySelectorAll('[data-modo]').forEach((t) => {
+    const on = t.dataset.modo === (modoCat ? 'cat' : 'az');
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', on);
+  });
+  const chips = $('#pkChips');
+  chips.hidden = !modoCat || !!q;
+  if (modoCat && !q) {
+    chips.innerHTML = [...CATEGORIAS.map(([c]) => c), 'Outros']
+      .map((c, k) => (lista.querySelector(`#cat-${k}`) ? `<button type="button" data-cat="cat-${k}">${esc(c)}</button>` : ''))
+      .join('');
+    marcarCategoriaAtual();
+  }
   const presentes = new Set(q ? [] : nomes.map(letraDe));
-  $('#az').classList.toggle('off', !!q);
+  $('#az').classList.toggle('off', !!q || modoCat);
+  lista.classList.toggle('sem-az', !!q || modoCat);
   $('#az').querySelectorAll('span').forEach((s) => s.classList.toggle('dim', !presentes.has(s.dataset.l)));
   const naLista = S.itens.filter(precisaComprar).length;
   $('#pkConta').textContent = naLista ? `${naLista} ${naLista === 1 ? 'produto' : 'produtos'} na lista` : 'Toque nos produtos para pôr na lista';
