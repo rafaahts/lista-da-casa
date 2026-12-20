@@ -1,6 +1,6 @@
 {
-  "name": "Lista da casa",
-  "short_name": "Lista da casa",
+  "name": "Compras da casa",
+  "short_name": "Compras da casa",
   "description": "Lista de compras da família, sincronizada entre todos de casa.",
   "lang": "pt-BR",
   "start_url": "./",

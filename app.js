@@ -61,7 +61,7 @@ function telaLogin() {
   app.innerHTML = `
     <main class="center">
       <img class="logo-img big" src="icons/icon.svg" alt="">
-      <h1 class="brand">Lista da casa</h1>
+      <h1 class="brand">Compras da casa</h1>
       <p class="tagline">COMPRAS EM FAMÍLIA</p>
       <button class="btn btn-light" id="entrar">${B.mode === 'demo' ? 'Entrar no modo teste' : `${ic('google')} Entrar com Google`}</button>
       ${B.mode === 'demo' ? '<p class="note">Modo teste: os dados ficam só neste aparelho até o Firebase ser ligado.</p>' : ''}
@@ -169,7 +169,7 @@ function shell() {
   app.innerHTML = `
     <header class="top">
       <img class="logo-img tiny" src="icons/icon.svg" alt="">
-      <div><h1 id="casaNome">${esc(S.casa?.nome || 'Lista da casa')}</h1><p id="casaSub" class="sub"></p></div>
+      <div><h1 id="casaNome">${esc(S.casa?.nome || 'Compras da casa')}</h1><p id="casaSub" class="sub"></p></div>
     </header>
     ${add}
     <main id="content" class="content"></main>
@@ -327,9 +327,9 @@ function vFamilia() {
 function ligarFamilia() {
   const c = S.casa;
   const url = `${location.origin}${location.pathname}?convite=${c.codigo}`;
-  const msg = `Entra na nossa lista de compras "${c.nome}": ${url}\nSe pedir código: ${c.codigo}`;
+  const msg = `Entra no nosso Compras da casa, "${c.nome}": ${url}\nSe pedir código: ${c.codigo}`;
   $('#share').onclick = async () => {
-    if (navigator.share) { try { await navigator.share({ title: 'Lista da casa', text: msg }); } catch {} }
+    if (navigator.share) { try { await navigator.share({ title: 'Compras da casa', text: msg }); } catch {} }
     else window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   };
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Convite copiado'); } catch { toast(c.codigo); } };

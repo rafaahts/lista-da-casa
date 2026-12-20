@@ -1,4 +1,4 @@
-# Lista da casa
+# Compras da casa
 
 Lista de compras da família, feita para o celular (Android e iPhone) como app web instalável.
 
