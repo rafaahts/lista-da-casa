@@ -1,6 +1,8 @@
 import { firebaseConfig } from './config.js';
 
-const B = firebaseConfig ? await import('./backend-firebase.js') : await import('./backend-demo.js');
+// No computador (localhost) dá para testar sem login com ?teste na URL.
+const modoTeste = !firebaseConfig || (location.hostname === 'localhost' && new URLSearchParams(location.search).has('teste'));
+const B = modoTeste ? await import('./backend-demo.js') : await import('./backend-firebase.js');
 
 // ---------- ícones (traço simples, herdam a cor do texto) ----------
 const P = {
@@ -8,6 +10,10 @@ const P = {
   home: '<path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M10 12h4v4h-4z"/>',
   users: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/>',
+  arrow: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
   check: '<path d="M5 12l5 5L20 7"/>',
   alert: '<path d="M12 9v4"/><path d="M10.36 3.6L2.3 17.6A1.9 1.9 0 0 0 3.94 20.5h16.12a1.9 1.9 0 0 0 1.64-2.9L13.64 3.6a1.9 1.9 0 0 0-3.28 0z"/><path d="M12 16.5h.01"/>',
   edit: '<path d="M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/>',
@@ -22,20 +28,54 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const $ = (sel, root = document) => root.querySelector(sel);
 
 // ---------- dados fixos ----------
+// Níveis do que tem em casa. "p" é quanto a barrinha mostra cheio.
 const NIVEIS = [
-  { k: 'cheio', t: 'Cheio' },
-  { k: 'metade', t: 'Metade' },
-  { k: 'acabando', t: 'Acabando' },
-  { k: 'acabou', t: 'Acabou' },
+  { k: 'acabou', t: 'Acabou', p: 0 },
+  { k: 'acabando', t: 'Pouco', p: 25 },
+  { k: 'metade', t: 'Metade', p: 50 },
+  { k: 'cheio', t: 'Cheio', p: 100 },
 ];
-const ORDEM = { acabou: 0, acabando: 1, metade: 2, cheio: 3 };
 const PARENTESCOS = ['Pai', 'Mãe', 'Marido', 'Esposa', 'Filho', 'Filha', 'Avô', 'Avó', 'Irmão', 'Irmã', 'Tio', 'Tia', 'Neto', 'Neta', 'Outro'];
-const SUGESTOES = ['Arroz', 'Feijão', 'Açúcar', 'Café', 'Sal', 'Óleo', 'Azeite', 'Macarrão', 'Farinha de trigo', 'Farinha de mandioca', 'Fubá', 'Aveia', 'Leite', 'Leite condensado', 'Creme de leite', 'Manteiga', 'Margarina', 'Queijo', 'Presunto', 'Iogurte', 'Requeijão', 'Ovos', 'Pão', 'Pão de forma', 'Biscoito', 'Bolacha', 'Achocolatado', 'Cereal', 'Carne moída', 'Frango', 'Linguiça', 'Bife', 'Peixe', 'Salsicha', 'Banana', 'Maçã', 'Laranja', 'Limão', 'Mamão', 'Uva', 'Tomate', 'Cebola', 'Alho', 'Batata', 'Cenoura', 'Alface', 'Abobrinha', 'Pimentão', 'Molho de tomate', 'Extrato de tomate', 'Milho', 'Ervilha', 'Atum', 'Sardinha', 'Maionese', 'Ketchup', 'Mostarda', 'Vinagre', 'Tempero', 'Água', 'Suco', 'Refrigerante', 'Papel higiênico', 'Sabonete', 'Shampoo', 'Condicionador', 'Pasta de dente', 'Escova de dente', 'Desodorante', 'Detergente', 'Sabão em pó', 'Sabão líquido', 'Amaciante', 'Água sanitária', 'Desinfetante', 'Esponja', 'Saco de lixo', 'Papel toalha', 'Guardanapo', 'Papel alumínio', 'Filme plástico', 'Fralda', 'Ração'];
+// Lista padrão de produtos de mercado (dá para adicionar qualquer outro escrevendo).
+const CATALOGO = [
+  // mercearia
+  'Arroz', 'Feijão', 'Feijão preto', 'Açúcar', 'Açúcar mascavo', 'Adoçante', 'Café', 'Café em cápsula', 'Chá', 'Sal', 'Óleo', 'Azeite',
+  'Macarrão', 'Macarrão instantâneo', 'Farinha de trigo', 'Farinha de mandioca', 'Farofa pronta', 'Fubá', 'Aveia', 'Granola', 'Tapioca',
+  'Polvilho', 'Fermento', 'Amido de milho', 'Gelatina', 'Leite em pó', 'Achocolatado', 'Cereal matinal', 'Mel', 'Geleia', 'Pasta de amendoim',
+  'Molho de tomate', 'Extrato de tomate', 'Milho em lata', 'Ervilha em lata', 'Seleta de legumes', 'Atum', 'Sardinha', 'Azeitona', 'Palmito',
+  'Maionese', 'Ketchup', 'Mostarda', 'Molho shoyu', 'Vinagre', 'Tempero pronto', 'Caldo de galinha', 'Caldo de carne', 'Orégano', 'Pimenta-do-reino',
+  'Colorau', 'Canela', 'Lentilha', 'Grão-de-bico', 'Pipoca', 'Biscoito', 'Biscoito recheado', 'Bolacha de água e sal', 'Torrada', 'Chocolate', 'Bala', 'Salgadinho',
+  // padaria e frios
+  'Pão francês', 'Pão de forma', 'Pão de queijo', 'Bolo', 'Queijo muçarela', 'Queijo prato', 'Queijo ralado', 'Presunto', 'Peito de peru', 'Mortadela', 'Salame',
+  // laticínios e ovos
+  'Leite', 'Leite condensado', 'Creme de leite', 'Manteiga', 'Margarina', 'Requeijão', 'Iogurte', 'Ovos', 'Queijo minas', 'Cream cheese',
+  // carnes
+  'Carne moída', 'Bife', 'Patinho', 'Acém', 'Costela', 'Picanha', 'Frango', 'Peito de frango', 'Coxa de frango', 'Linguiça', 'Salsicha', 'Bacon',
+  'Carne de porco', 'Peixe', 'Filé de tilápia', 'Camarão', 'Hambúrguer', 'Nuggets', 'Empanado',
+  // hortifrúti
+  'Banana', 'Maçã', 'Laranja', 'Limão', 'Mamão', 'Melancia', 'Melão', 'Uva', 'Abacaxi', 'Manga', 'Morango', 'Pera', 'Abacate', 'Kiwi', 'Maracujá',
+  'Tomate', 'Cebola', 'Alho', 'Batata', 'Batata-doce', 'Mandioca', 'Cenoura', 'Beterraba', 'Abobrinha', 'Abóbora', 'Berinjela', 'Chuchu', 'Pepino',
+  'Pimentão', 'Alface', 'Rúcula', 'Couve', 'Repolho', 'Brócolis', 'Couve-flor', 'Espinafre', 'Cheiro-verde', 'Cebolinha', 'Salsinha', 'Gengibre', 'Milho verde', 'Vagem',
+  // congelados
+  'Pizza congelada', 'Lasanha congelada', 'Batata frita congelada', 'Sorvete', 'Polpa de fruta', 'Pão de queijo congelado',
+  // bebidas
+  'Água', 'Água com gás', 'Suco', 'Suco em pó', 'Refrigerante', 'Cerveja', 'Vinho', 'Energético', 'Chá gelado', 'Água de coco',
+  // higiene
+  'Papel higiênico', 'Sabonete', 'Sabonete líquido', 'Shampoo', 'Condicionador', 'Creme de cabelo', 'Pasta de dente', 'Escova de dente', 'Fio dental',
+  'Enxaguante bucal', 'Desodorante', 'Absorvente', 'Aparelho de barbear', 'Espuma de barbear', 'Algodão', 'Cotonete', 'Hidratante', 'Protetor solar',
+  'Lenço umedecido', 'Fralda', 'Pomada para assadura',
+  // limpeza
+  'Detergente', 'Sabão em pó', 'Sabão líquido', 'Sabão em barra', 'Amaciante', 'Água sanitária', 'Desinfetante', 'Limpador multiuso', 'Álcool',
+  'Lustra-móveis', 'Limpa-vidros', 'Tira-manchas', 'Esponja', 'Palha de aço', 'Pano de chão', 'Pano de prato', 'Flanela', 'Vassoura', 'Rodo',
+  'Saco de lixo', 'Papel toalha', 'Guardanapo', 'Papel alumínio', 'Filme plástico', 'Saco para freezer', 'Luva de limpeza', 'Inseticida',
+  'Pastilha sanitária', 'Fósforo', 'Vela', 'Pilha', 'Lâmpada',
+  // pets
+  'Ração de cachorro', 'Ração de gato', 'Areia de gato', 'Petisco para pet',
+];
 
 // ---------- estado ----------
-const S = { user: null, profile: null, casa: null, itens: [], tab: 'comprar', urgenteNovo: false, unsubs: [] };
+const S = { user: null, profile: null, casa: null, itens: [], tab: 'lista', unsubs: [], mostrarCasa: false, pickerAberto: false, pickCriados: new Set(), busca: '' };
 const app = $('#app');
-$('#sugestoes').innerHTML = SUGESTOES.map((s) => `<option value="${esc(s)}">`).join('');
 
 const meuNick = () => S.casa?.membros?.[S.user?.uid]?.nick || S.profile?.nickname || 'alguém';
 const diasDesde = (t) => {
@@ -143,7 +183,7 @@ function desconectar() { S.unsubs.forEach((u) => u()); S.unsubs = []; S.casa = n
 
 function conectar(casaId) {
   desconectar();
-  S.tab = 'comprar';
+  S.tab = 'lista';
   shell();
   S.unsubs.push(B.watchCasa(casaId, (casa) => {
     if (!casa || !casa.memberIds?.includes(S.user.uid)) {
@@ -157,15 +197,13 @@ function conectar(casaId) {
   S.unsubs.push(B.watchItens(casaId, (itens) => { S.itens = itens; atualizar(); }));
 }
 
-// ---------- casca principal (cabeçalho, campo de adicionar, abas) ----------
+// ---------- casca principal (cabeçalho, botão de adicionar, abas) ----------
 function shell() {
   const t = S.tab;
   const add = t === 'familia' ? '' : `
-    <form class="addbar" id="add" autocomplete="off">
-      <input name="nome" list="sugestoes" placeholder="${t === 'comprar' ? 'O que precisa comprar?' : 'O que tem em casa?'}" maxlength="40" aria-label="Nome do item">
-      ${t === 'comprar' ? `<button type="button" class="icon-btn ${S.urgenteNovo ? 'urg-on' : ''}" id="urgNovo" aria-pressed="${S.urgenteNovo}" aria-label="Marcar como urgente">${ic('alert')}</button>` : ''}
-      <button class="icon-btn add" aria-label="Adicionar">${ic('plus')}</button>
-    </form>`;
+    <div class="addbar">
+      <button type="button" class="addbtn" id="abrirCatalogo">${ic('search')}<span>Adicionar produto</span>${ic('plus', 'plus-end')}</button>
+    </div>`;
   app.innerHTML = `
     <header class="top">
       <img class="logo-img tiny" src="icons/icon.svg" alt="">
@@ -173,124 +211,310 @@ function shell() {
     </header>
     ${add}
     <main id="content" class="content"></main>
-    <nav class="tabs">
-      ${[['comprar', 'cart', 'Comprar'], ['casa', 'home', 'Em casa'], ['familia', 'users', 'Família']].map(([k, i, l]) =>
-        `<button data-tab="${k}" class="${t === k ? 'on' : ''}">${ic(i)}<span>${l}</span>${k === 'comprar' ? '<b id="badge" hidden></b>' : ''}</button>`).join('')}
+    <nav class="tabs two">
+      ${[['lista', 'cart', 'Lista'], ['familia', 'users', 'Família']].map(([k, i, l]) =>
+        `<button data-tab="${k}" class="${t === k ? 'on' : ''}">${ic(i)}<span>${l}</span>${k === 'lista' ? '<b id="badge" hidden></b>' : ''}</button>`).join('')}
     </nav>`;
   app.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { S.tab = b.dataset.tab; shell(); });
-  const form = $('#add');
-  if (form) {
-    form.onsubmit = (ev) => { ev.preventDefault(); adicionar(form.nome.value); form.nome.value = ''; };
-    const u = $('#urgNovo');
-    if (u) u.onclick = () => { S.urgenteNovo = !S.urgenteNovo; u.classList.toggle('urg-on', S.urgenteNovo); u.setAttribute('aria-pressed', S.urgenteNovo); };
-  }
-  $('#content').onclick = acao;
+  const ab = $('#abrirCatalogo');
+  if (ab) ab.onclick = abrirCatalogo;
+  const c = $('#content');
+  c.onclick = acao;
+  ligarArrastar(c);
   atualizar();
 }
 
 function atualizar() {
+  if (S.arrastando) { S.renderPendente = true; return; }
+  if (S.pickerAberto) desenharCatalogo();
   if (!$('#content')) return;
   const nome = $('#casaNome'); if (nome && S.casa) nome.textContent = S.casa.nome;
   const n = S.casa ? Object.keys(S.casa.membros || {}).length : 0;
   $('#casaSub').textContent = n ? `${n} ${n === 1 ? 'pessoa' : 'pessoas'}` : '';
-  const falta = S.itens.filter((i) => i.naLista).length;
+  const falta = S.itens.filter(precisaComprar).length;
   const badge = $('#badge'); badge.textContent = falta; badge.hidden = !falta;
-  badge.classList.toggle('red', S.itens.some((i) => i.naLista && i.urgente));
-  $('#content').innerHTML = S.tab === 'comprar' ? vComprar() : S.tab === 'casa' ? vCasa() : vFamilia();
+  badge.classList.toggle('red', S.itens.some((i) => precisaComprar(i) && i.urgente));
+  $('#content').innerHTML = S.tab === 'lista' ? vLista() : vFamilia();
   if (S.tab === 'familia') ligarFamilia();
 }
 
-// ---------- adicionar ----------
-async function adicionar(nomeBruto) {
+// ---------- regras dos níveis ----------
+// O nível decide tudo: "Acabou" e "Pouco" ficam na lista de compras; "Metade" e "Cheio", não.
+const nivelDe = (i) => i.nivel || 'acabou';
+const precisaComprar = (i) => nivelDe(i) === 'acabou' || nivelDe(i) === 'acabando';
+function patchNivel(n) {
+  const p = { nivel: n, naLista: n === 'acabou' || n === 'acabando' };
+  if (!p.naLista) p.urgente = false;
+  return p;
+}
+const acharItem = (nome) => S.itens.find((i) => i.nome.toLowerCase() === nome.toLowerCase());
+
+async function colocarNaLista(nomeBruto) {
   const nome = nomeBruto.trim().replace(/\s+/g, ' ');
-  if (!nome || !S.casa) return;
-  const nomeFmt = nome[0].toUpperCase() + nome.slice(1);
-  const existente = S.itens.find((i) => i.nome.toLowerCase() === nome.toLowerCase());
-  const naLista = S.tab === 'comprar';
-  const urgente = naLista && S.urgenteNovo;
-  try {
-    if (existente) {
-      if (naLista) await B.updateItem(S.casa.id, existente.id, { naLista: true, urgente: urgente || !!existente.urgente, ...(urgente ? { nivel: 'acabou' } : {}) });
-      toast(naLista ? `${existente.nome} voltou para a lista` : `${existente.nome} já está em casa`);
-    } else {
-      await B.addItem(S.casa.id, {
-        nome: nomeFmt, qtd: '', nivel: naLista ? (urgente ? 'acabou' : null) : 'cheio', naLista, urgente,
-        por: meuNick(), porUid: S.user.uid, compradoEm: naLista ? null : Date.now(),
-      });
-    }
-    if (urgente) { S.urgenteNovo = false; const u = $('#urgNovo'); if (u) { u.classList.remove('urg-on'); u.setAttribute('aria-pressed', 'false'); } }
-  } catch (e) { falhou(e); }
+  if (!nome || !S.casa) return null;
+  const existente = acharItem(nome);
+  if (existente) {
+    if (!precisaComprar(existente)) await B.updateItem(S.casa.id, existente.id, patchNivel('acabou'));
+    return existente.id;
+  }
+  return B.addItem(S.casa.id, {
+    nome: nome[0].toUpperCase() + nome.slice(1), qtd: '', ...patchNivel('acabou'), urgente: false,
+    por: meuNick(), porUid: S.user.uid, compradoEm: null,
+  });
 }
 
-// ---------- aba Comprar ----------
-function vComprar() {
-  const lista = S.itens.filter((i) => i.naLista);
-  const urg = lista.filter((i) => i.urgente).sort((a, b) => b.atualizadoEm - a.atualizadoEm);
-  const resto = lista.filter((i) => !i.urgente).sort((a, b) => (ORDEM[a.nivel] ?? 1.5) - (ORDEM[b.nivel] ?? 1.5) || b.criadoEm - a.criadoEm);
-  const metade = S.itens.filter((i) => !i.naLista && i.nivel === 'metade').sort((a, b) => a.nome.localeCompare(b.nome));
-  if (!lista.length && !metade.length) {
-    return `<div class="empty">${ic('cart', 'big')}<h2>Nada para comprar</h2><p>Escreva acima o que está faltando. Todo mundo da casa vê na hora.</p></div>`;
-  }
-  let h = '';
-  if (urg.length) {
-    h += `<h2 class="sec red">${ic('alert')} Urgente, não pode faltar</h2>`;
-    h += urg.map((i) => `
-      <article class="urg-card">
-        <button class="urg-check" data-act="comprei" data-id="${i.id}" aria-label="Comprei ${esc(i.nome)}">${ic('check')}</button>
-        <div class="grow" data-act="editar" data-id="${i.id}">
-          <p class="urg-nome">${esc(i.nome)}${i.qtd ? ` <span class="qtd">${esc(i.qtd)}</span>` : ''}</p>
-          <p class="meta">pedido por ${esc(i.por || 'alguém')}</p>
+// ---------- tela principal: uma lista só ----------
+function niveisHtml(i) {
+  const atual = nivelDe(i);
+  return `<div class="levels" role="group" aria-label="Quanto tem de ${esc(i.nome)} em casa">
+    ${NIVEIS.map((n) => `<button data-act="nivel" data-n="${n.k}" data-id="${i.id}" class="lv ${n.k} ${atual === n.k ? 'on' : ''}" aria-pressed="${atual === n.k}">
+      <span class="gauge" aria-hidden="true"><span style="width:${n.p}%"></span></span>${n.t}</button>`).join('')}
+  </div>`;
+}
+
+function itemHtml(i) {
+  const comprar = precisaComprar(i);
+  const urg = comprar && i.urgente;
+  const meta = urg ? `pedido por ${esc(i.por || 'alguém')}`
+    : comprar ? esc(i.por || '')
+    : i.compradoEm ? `comprado ${diasDesde(i.compradoEm)}` : '';
+  return `
+    <li class="item ${urg ? 'urg' : ''}" data-swipe="${i.id}">
+      <div class="swipe-bg" aria-hidden="true">${ic('trash')} Apagar</div>
+      <div class="item-fg">
+        <div class="item-top">
+          ${comprar ? `<button class="check" data-act="comprei" data-id="${i.id}" aria-label="Comprei ${esc(i.nome)}">${ic('check')}</button>` : ''}
+          <div class="grow" data-act="editar" data-id="${i.id}">
+            <p class="nome">${esc(i.nome)}${i.qtd ? ` <span class="qtd">${esc(i.qtd)}</span>` : ''}</p>
+            ${meta ? `<p class="meta">${meta}</p>` : ''}
+          </div>
+          <button class="icon-btn ${urg ? 'urg-on' : 'ghost'}" data-act="urgente" data-id="${i.id}" aria-pressed="${urg}"
+            aria-label="${urg ? 'Tirar urgência de' : 'Marcar como urgente:'} ${esc(i.nome)}">${ic('alert')}</button>
         </div>
-        <button class="icon-btn urg-on" data-act="urgente" data-id="${i.id}" aria-label="Tirar urgência">${ic('alert')}</button>
-      </article>`).join('');
+        ${niveisHtml(i)}
+      </div>
+    </li>`;
+}
+
+function vLista() {
+  const itens = S.itens;
+  if (!itens.length) {
+    return `<div class="empty">${ic('cart', 'big')}<h2>Sua lista está vazia</h2>
+      <p>Toque em "Adicionar produto" e escolha na lista, ou escreva o que quiser. Todo mundo da casa vê na hora.</p>
+      <button class="btn btn-primary" data-act="catalogo" style="max-width:260px">${ic('plus')} Adicionar produto</button></div>`;
   }
-  if (resto.length) {
-    h += `<h2 class="sec">Para comprar <span class="count">${resto.length}</span></h2><ul class="rows">`;
-    h += resto.map((i) => `
-      <li class="row">
-        <button class="check" data-act="comprei" data-id="${i.id}" aria-label="Comprei ${esc(i.nome)}"></button>
-        <div class="grow" data-act="editar" data-id="${i.id}">
-          <p class="nome">${esc(i.nome)}${i.qtd ? ` <span class="qtd">${esc(i.qtd)}</span>` : ''}</p>
-          <p class="meta">${i.nivel === 'acabando' ? '<span class="pill amber">acabando</span> ' : ''}${esc(i.por || '')}</p>
-        </div>
-        <button class="icon-btn ghost" data-act="urgente" data-id="${i.id}" aria-label="Marcar ${esc(i.nome)} como urgente">${ic('alert')}</button>
-      </li>`).join('');
-    h += '</ul>';
-  }
-  if (metade.length) {
-    h += `<h2 class="sec">Na metade, fique de olho <span class="count">${metade.length}</span></h2><ul class="rows">`;
-    h += metade.map((i) => `
-      <li class="row">
-        <span class="half" aria-hidden="true"></span>
-        <div class="grow"><p class="nome">${esc(i.nome)}</p><p class="meta">em casa, pela metade</p></div>
-        <button class="btn-sm" data-act="pnl" data-id="${i.id}">${ic('plus')} Lista</button>
-      </li>`).join('');
-    h += '</ul>';
+  const porNome = (a, b) => a.nome.localeCompare(b.nome, 'pt');
+  const urg = itens.filter((i) => precisaComprar(i) && i.urgente).sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+  const comprar = itens.filter((i) => precisaComprar(i) && !i.urgente)
+    .sort((a, b) => (nivelDe(a) === 'acabou' ? 0 : 1) - (nivelDe(b) === 'acabou' ? 0 : 1) || porNome(a, b));
+  const metade = itens.filter((i) => nivelDe(i) === 'metade').sort(porNome);
+  const cheio = itens.filter((i) => nivelDe(i) === 'cheio').sort(porNome);
+  const bloco = (lista) => `<ul class="items">${lista.map(itemHtml).join('')}</ul>`;
+  let h = `<p class="swipe-hint">${ic('arrow')} Arraste um produto para a esquerda para apagar</p>`;
+  if (urg.length) h += `<h2 class="sec red">${ic('alert')} Urgente, não pode faltar</h2>${bloco(urg)}`;
+  if (comprar.length) h += `<h2 class="sec">Comprar <span class="count">${comprar.length}</span></h2>${bloco(comprar)}`;
+  if (!urg.length && !comprar.length) h += `<div class="done-box">${ic('check')} Nada faltando por enquanto</div>`;
+  if (metade.length) h += `<h2 class="sec">Na metade, fique de olho <span class="count">${metade.length}</span></h2>${bloco(metade)}`;
+  if (cheio.length) {
+    h += `<button class="sec sec-btn" data-act="toggleCasa" aria-expanded="${S.mostrarCasa}">
+      Tem em casa <span class="count">${cheio.length}</span>${ic('chevron', S.mostrarCasa ? 'rot' : '')}</button>`;
+    if (S.mostrarCasa) h += bloco(cheio);
   }
   return h;
 }
 
-// ---------- aba Em casa ----------
-function vCasa() {
-  const itens = [...S.itens].sort((a, b) => (ORDEM[a.nivel] ?? 1.5) - (ORDEM[b.nivel] ?? 1.5) || a.nome.localeCompare(b.nome));
-  if (!itens.length) {
-    return `<div class="empty">${ic('home', 'big')}<h2>Sua despensa</h2><p>Cadastre o que costuma ter em casa. Quando algo começar a acabar, mude o nível e ele vai sozinho para a lista.</p></div>`;
+// ---------- catálogo: busca + índice A–Z ----------
+const semAcento = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const letraDe = (s) => { const l = semAcento(s)[0].toUpperCase(); return /[A-Z]/.test(l) ? l : '#'; };
+const ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+function abrirCatalogo() {
+  S.pickerAberto = true;
+  S.pickCriados = new Set();
+  S.busca = '';
+  const el = document.createElement('div');
+  el.id = 'picker';
+  el.className = 'picker';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Adicionar produtos');
+  el.innerHTML = `
+    <div class="pk-head">
+      <h2>Adicionar produtos</h2>
+      <button class="icon-btn ghost" id="pkFechar" aria-label="Fechar">${ic('x')}</button>
+    </div>
+    <div class="pk-search">
+      ${ic('search')}
+      <input id="pkBusca" type="search" placeholder="Escreva ou procure um produto" autocomplete="off" enterkeyhint="done" aria-label="Escreva ou procure um produto">
+    </div>
+    <div class="pk-body">
+      <div class="pk-list" id="pkList"></div>
+      <div class="az" id="az" aria-hidden="true">${ALFABETO.map((l) => `<span data-l="${l}">${l}</span>`).join('')}</div>
+      <div class="az-bubble" id="azBubble" hidden></div>
+    </div>
+    <div class="pk-foot"><span id="pkConta"></span><button class="btn btn-primary" id="pkPronto">Pronto</button></div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('no-scroll');
+  const fechar = () => { S.pickerAberto = false; el.remove(); document.body.classList.remove('no-scroll'); atualizar(); };
+  $('#pkFechar').onclick = fechar;
+  $('#pkPronto').onclick = fechar;
+  const busca = $('#pkBusca');
+  busca.oninput = () => { S.busca = busca.value; desenharCatalogo(true); };
+  busca.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const q = busca.value.trim();
+      if (q) { alternarNoCatalogo(q); busca.value = ''; S.busca = ''; desenharCatalogo(true); }
+    }
+  };
+  $('#pkList').onclick = (e) => {
+    const b = e.target.closest('[data-nome]');
+    if (!b) return;
+    alternarNoCatalogo(b.dataset.nome);
+    if (b.classList.contains('pk-novo')) { busca.value = ''; S.busca = ''; desenharCatalogo(true); }
+  };
+  ligarIndice();
+  desenharCatalogo(true);
+}
+
+function nomesDoCatalogo() {
+  const vistos = new Map();
+  for (const n of CATALOGO) vistos.set(n.toLowerCase(), n);
+  for (const i of S.itens) if (!vistos.has(i.nome.toLowerCase())) vistos.set(i.nome.toLowerCase(), i.nome);
+  return [...vistos.values()].sort((a, b) => semAcento(a).localeCompare(semAcento(b), 'pt'));
+}
+
+function desenharCatalogo(irProTopo = false) {
+  const lista = $('#pkList');
+  if (!lista) return;
+  const topo = lista.scrollTop;
+  const q = semAcento(S.busca.trim().toLowerCase());
+  const nomes = nomesDoCatalogo();
+  const linha = (nome) => {
+    const it = acharItem(nome);
+    const on = it && precisaComprar(it);
+    return `<button class="pk-row ${on ? 'on' : ''}" data-nome="${esc(nome)}" aria-pressed="${!!on}">
+      <span>${esc(nome)}</span>${on ? `<span class="pk-state">${ic('check')} Na lista</span>` : `<span class="pk-add">${ic('plus')}</span>`}</button>`;
+  };
+  let h = '';
+  if (q) {
+    const achados = nomes.filter((n) => semAcento(n.toLowerCase()).includes(q));
+    const exato = achados.some((n) => semAcento(n.toLowerCase()) === q);
+    if (!exato) h += `<button class="pk-row pk-novo" data-nome="${esc(S.busca.trim())}">${ic('plus')}<span>Adicionar "<b>${esc(S.busca.trim())}</b>"</span></button>`;
+    h += achados.map(linha).join('');
+    if (!achados.length) h += '<p class="pk-vazio">Nenhum produto com esse nome na lista padrão. Toque acima para adicionar mesmo assim.</p>';
+  } else {
+    let atual = '';
+    for (const n of nomes) {
+      const l = letraDe(n);
+      if (l !== atual) { atual = l; h += `<h3 class="pk-letter" id="pk-${l}">${l}</h3>`; }
+      h += linha(n);
+    }
   }
-  return `<p class="hint">Toque no nível quando algo começar a acabar. "Acabando" vai para a lista, "Acabou" vai como urgente.</p>` +
-    itens.map((i) => {
-      const quando = i.naLista ? (i.urgente ? '<span class="pill red">urgente na lista</span>' : '<span class="pill navy">na lista</span>')
-        : i.compradoEm ? `comprado ${diasDesde(i.compradoEm)}` : '';
-      return `
-      <article class="pantry lvl-${i.nivel || 'cheio'}">
-        <div class="pantry-top" data-act="editar" data-id="${i.id}">
-          <p class="nome">${esc(i.nome)}${i.qtd ? ` <span class="qtd">${esc(i.qtd)}</span>` : ''}</p>
-          <p class="meta">${quando}</p>
-        </div>
-        <div class="levels" role="group" aria-label="Quanto tem de ${esc(i.nome)}">
-          ${NIVEIS.map((n) => `<button data-act="nivel" data-n="${n.k}" data-id="${i.id}" class="lv ${n.k} ${i.nivel === n.k ? 'on' : ''}" aria-pressed="${i.nivel === n.k}">${n.t}</button>`).join('')}
-        </div>
-      </article>`;
-    }).join('');
+  lista.innerHTML = h;
+  lista.scrollTop = irProTopo ? 0 : topo;
+  const presentes = new Set(q ? [] : nomes.map(letraDe));
+  $('#az').classList.toggle('off', !!q);
+  $('#az').querySelectorAll('span').forEach((s) => s.classList.toggle('dim', !presentes.has(s.dataset.l)));
+  const naLista = S.itens.filter(precisaComprar).length;
+  $('#pkConta').textContent = naLista ? `${naLista} ${naLista === 1 ? 'produto' : 'produtos'} na lista` : 'Toque nos produtos para pôr na lista';
+}
+
+async function alternarNoCatalogo(nome) {
+  const it = acharItem(nome);
+  try {
+    if (it && precisaComprar(it)) {
+      // tocou de novo: tira da lista (se foi criado agora, apaga de vez)
+      if (S.pickCriados.has(it.id)) { S.pickCriados.delete(it.id); await B.deleteItem(S.casa.id, it.id); }
+      else await B.updateItem(S.casa.id, it.id, patchNivel('cheio'));
+    } else {
+      const id = await colocarNaLista(nome);
+      if (!it && id) S.pickCriados.add(id);
+    }
+  } catch (e) { falhou(e); }
+}
+
+function ligarIndice() {
+  const az = $('#az');
+  const bolha = $('#azBubble');
+  const lista = $('#pkList');
+  const irPara = (y) => {
+    const r = az.getBoundingClientRect();
+    const k = Math.max(0, Math.min(ALFABETO.length - 1, Math.floor(((y - r.top) / r.height) * ALFABETO.length)));
+    // se a letra não tem produto, vai para a próxima que tiver
+    let alvo = null;
+    for (let j = k; j < ALFABETO.length && !alvo; j++) alvo = document.getElementById(`pk-${ALFABETO[j]}`);
+    for (let j = k - 1; j >= 0 && !alvo; j--) alvo = document.getElementById(`pk-${ALFABETO[j]}`);
+    bolha.textContent = ALFABETO[k];
+    bolha.hidden = false;
+    if (alvo) lista.scrollTop = alvo.offsetTop;
+  };
+  az.addEventListener('pointerdown', (e) => {
+    if (az.classList.contains('off')) return;
+    e.preventDefault();
+    az.setPointerCapture(e.pointerId);
+    az.classList.add('ativo');
+    irPara(e.clientY);
+  });
+  az.addEventListener('pointermove', (e) => { if (az.hasPointerCapture(e.pointerId)) irPara(e.clientY); });
+  const soltar = () => { az.classList.remove('ativo'); setTimeout(() => { bolha.hidden = true; }, 350); };
+  az.addEventListener('pointerup', soltar);
+  az.addEventListener('pointercancel', soltar);
+}
+
+// ---------- arrastar para a esquerda para apagar ----------
+function ligarArrastar(root) {
+  let a = null;
+  root.addEventListener('pointerdown', (e) => {
+    const li = e.target.closest('[data-swipe]');
+    if (!li || e.button > 0) return;
+    a = { li, fg: li.querySelector('.item-fg'), x0: e.clientX, y0: e.clientY, dx: 0, ativo: false, id: e.pointerId };
+  });
+  root.addEventListener('pointermove', (e) => {
+    if (!a || e.pointerId !== a.id) return;
+    const dx = e.clientX - a.x0;
+    const dy = e.clientY - a.y0;
+    if (!a.ativo) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3 && dx < 0) {
+        a.ativo = true;
+        S.arrastando = true;
+        a.li.classList.add('arrastando');
+        try { a.li.setPointerCapture(a.id); } catch {}
+      } else if (Math.abs(dy) > 12) { a = null; return; } else return;
+    }
+    a.dx = Math.min(0, dx);
+    a.fg.style.transform = `translateX(${a.dx}px)`;
+    a.li.classList.toggle('pronto', a.dx < -a.li.offsetWidth * 0.35);
+  });
+  const fim = async () => {
+    if (!a) return;
+    const { li, fg, dx, ativo } = a;
+    a = null;
+    if (!ativo) return;
+    S.suprimirClique = true;
+    setTimeout(() => { S.suprimirClique = false; }, 50);
+    li.classList.remove('arrastando');
+    const apagar = dx < -li.offsetWidth * 0.35;
+    if (apagar) {
+      fg.style.transform = `translateX(-${li.offsetWidth}px)`;
+      li.classList.add('sumindo');
+      await new Promise((r) => setTimeout(r, 180));
+    } else fg.style.transform = '';
+    S.arrastando = false;
+    if (apagar) await apagarItem(li.dataset.swipe);
+    if (S.renderPendente || apagar) { S.renderPendente = false; atualizar(); }
+  };
+  root.addEventListener('pointerup', fim);
+  root.addEventListener('pointercancel', fim);
+}
+
+async function apagarItem(id) {
+  const it = S.itens.find((i) => i.id === id);
+  if (!it) return;
+  const copia = { ...it }; delete copia.id;
+  try {
+    await B.deleteItem(S.casa.id, id);
+    toast(`${it.nome} apagado`, () => B.addItem(S.casa.id, copia).catch(falhou));
+  } catch (e) { falhou(e); }
 }
 
 // ---------- aba Família ----------
@@ -340,38 +564,35 @@ function ligarFamilia() {
   $('#editMe').onclick = () => editarEu();
 }
 
-// ---------- ações nas listas ----------
+// ---------- ações na lista ----------
 async function acao(ev) {
+  if (S.suprimirClique) return;
   const el = ev.target.closest('[data-act]');
   if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'catalogo') return abrirCatalogo();
+  if (act === 'toggleCasa') { S.mostrarCasa = !S.mostrarCasa; return atualizar(); }
   const it = S.itens.find((i) => i.id === el.dataset.id);
   if (!it) return;
   const cid = S.casa.id;
   try {
-    switch (el.dataset.act) {
+    switch (act) {
       case 'comprei': {
-        const antes = { naLista: it.naLista, urgente: !!it.urgente, nivel: it.nivel, compradoEm: it.compradoEm ?? null };
-        el.closest('.row, .urg-card')?.classList.add('saindo');
-        await B.updateItem(cid, it.id, { naLista: false, urgente: false, nivel: 'cheio', compradoEm: Date.now(), compradoPor: meuNick() });
-        toast(`${it.nome} comprado`, () => B.updateItem(cid, it.id, antes));
+        const antes = { nivel: it.nivel ?? null, naLista: !!it.naLista, urgente: !!it.urgente, compradoEm: it.compradoEm ?? null };
+        el.closest('.item')?.classList.add('saindo');
+        await B.updateItem(cid, it.id, { ...patchNivel('cheio'), compradoEm: Date.now(), compradoPor: meuNick() });
+        toast(`${it.nome} comprado`, () => B.updateItem(cid, it.id, antes).catch(falhou));
         break;
       }
       case 'urgente':
-        await B.updateItem(cid, it.id, { urgente: !it.urgente, ...(it.urgente ? {} : { naLista: true }) });
-        break;
-      case 'pnl':
-        await B.updateItem(cid, it.id, { naLista: true, nivel: 'metade' });
-        toast(`${it.nome} foi para a lista`);
+        if (it.urgente) await B.updateItem(cid, it.id, { urgente: false });
+        else await B.updateItem(cid, it.id, { urgente: true, ...(precisaComprar(it) ? {} : patchNivel('acabou')) });
         break;
       case 'nivel': {
         const n = el.dataset.n;
-        const patch = { nivel: n };
-        if (n === 'cheio') Object.assign(patch, { naLista: false, urgente: false });
-        if (n === 'acabando') patch.naLista = true;
-        if (n === 'acabou') Object.assign(patch, { naLista: true, urgente: true });
-        await B.updateItem(cid, it.id, patch);
-        if (n === 'acabando' && !it.naLista) toast(`${it.nome} foi para a lista`);
-        if (n === 'acabou' && !it.urgente) toast(`${it.nome} foi para a lista como urgente`);
+        if (n === nivelDe(it)) break;
+        await B.updateItem(cid, it.id, patchNivel(n));
+        if ((n === 'acabou' || n === 'acabando') && !precisaComprar(it)) toast(`${it.nome} foi para "Comprar"`);
         break;
       }
       case 'editar':
@@ -409,7 +630,7 @@ function editarItem(it) {
     const nome = f.nome.value.trim();
     if (!nome) { ev.preventDefault(); return; }
     const urg = f.urg.checked;
-    try { await B.updateItem(S.casa.id, it.id, { nome, qtd: f.qtd.value.trim(), urgente: urg, ...(urg ? { naLista: true } : {}) }); } catch (e) { falhou(e); }
+    try { await B.updateItem(S.casa.id, it.id, { nome, qtd: f.qtd.value.trim(), urgente: urg, ...(urg && !precisaComprar(it) ? patchNivel('acabou') : {}), ...(urg ? { urgente: true } : {}) }); } catch (e) { falhou(e); }
   };
 }
 
