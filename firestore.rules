@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function logado() { return request.auth != null; }
+    function membro(casaId) {
+      return logado() && request.auth.uid in get(/databases/$(db)/documents/casas/$(casaId)).data.memberIds;
+    }
+
+    // Perfil: cada pessoa só mexe no seu.
+    match /users/{uid} {
+      allow read, write: if logado() && request.auth.uid == uid;
+    }
+
+    // Códigos de convite: quem está logado consulta para entrar na casa.
+    match /codigos/{codigo} {
+      allow get: if logado();
+      allow create: if logado() && membro(request.resource.data.casaId);
+    }
+
+    match /casas/{casaId} {
+      allow create: if logado() && request.resource.data.memberIds == [request.auth.uid];
+      allow read: if membro(casaId);
+      // Membros podem editar a casa. Quem tem o código pode se adicionar (e só a si mesmo).
+      allow update: if membro(casaId) || (
+        logado()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'membros'])
+        && request.resource.data.memberIds.removeAll(resource.data.memberIds).hasOnly([request.auth.uid])
+        && request.resource.data.membros.diff(resource.data.membros).affectedKeys().hasOnly([request.auth.uid])
+      );
+
+      // Itens da lista e da despensa: só quem é da casa.
+      match /itens/{itemId} {
+        allow read, write: if membro(casaId);
+      }
+    }
+  }
+}
