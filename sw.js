@@ -1,6 +1,6 @@
 // Guarda os arquivos do app para abrir rápido e funcionar sem internet.
 // Sempre tenta a versão nova primeiro; usa a guardada só se estiver offline.
-const CACHE = 'compras-da-casa-v4';
+const CACHE = 'compras-da-casa-v5';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'backend-demo.js', 'backend-firebase.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

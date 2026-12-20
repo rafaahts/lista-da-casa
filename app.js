@@ -384,7 +384,10 @@ function abrirCatalogo() {
     const c = e.target.closest('[data-cat]');
     if (!c) return;
     const alvo = document.getElementById(c.dataset.cat);
-    if (alvo) $('#pkList').scrollTop = alvo.offsetTop;
+    if (!alvo) return;
+    rolarPara($('#pkList'), alvo.offsetTop);
+    $('#pkChips').querySelectorAll('[data-cat]').forEach((x) => x.classList.toggle('on', x === c));
+    c.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
   $('#pkList').addEventListener('scroll', marcarCategoriaAtual, { passive: true });
   ligarIndice();
@@ -396,7 +399,7 @@ function marcarCategoriaAtual() {
   if (S.pkModo !== 'cat' || S.busca.trim()) return;
   const lista = $('#pkList');
   let atual = null;
-  lista.querySelectorAll('.pk-letter[data-cat-id]').forEach((h) => { if (h.offsetTop <= lista.scrollTop + 4) atual = h.id; });
+  lista.querySelectorAll('.pk-grp[data-cat-id]').forEach((h) => { if (h.offsetTop <= lista.scrollTop + 4) atual = h.id; });
   $('#pkChips').querySelectorAll('[data-cat]').forEach((c) => {
     const on = c.dataset.cat === atual;
     if (on && !c.classList.contains('on')) c.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -438,16 +441,17 @@ function desenharCatalogo(irProTopo = false) {
       const doGrupo = nomes.filter((n) => categoriaDe(n) === c).sort((x, y) => x.localeCompare(y, 'pt'));
       if (!doGrupo.length) return;
       const naLista = doGrupo.filter((n) => { const it = acharItem(n); return it && precisaComprar(it); }).length;
-      h += `<h3 class="pk-letter pk-cat" id="cat-${k}" data-cat-id="1">${esc(c)}<span>${naLista ? `${naLista} na lista` : ''}</span></h3>`;
-      h += doGrupo.map(linha).join('');
+      h += `<section class="pk-grp" id="cat-${k}" data-cat-id="1"><h3 class="pk-letter pk-cat">${esc(c)}<span>${naLista ? `${naLista} na lista` : ''}</span></h3>`;
+      h += doGrupo.map(linha).join('') + '</section>';
     });
   } else {
     let atual = '';
     for (const n of nomes) {
       const l = letraDe(n);
-      if (l !== atual) { atual = l; h += `<h3 class="pk-letter" id="pk-${l}">${l}</h3>`; }
+      if (l !== atual) { h += `${atual ? '</section>' : ''}<section class="pk-grp" id="pk-${l}"><h3 class="pk-letter">${l}</h3>`; atual = l; }
       h += linha(n);
     }
+    if (atual) h += '</section>';
   }
   lista.innerHTML = h;
   lista.scrollTop = irProTopo ? 0 : topo;
@@ -487,32 +491,61 @@ async function alternarNoCatalogo(nome) {
   } catch (e) { falhou(e); }
 }
 
+// Rola a lista na hora, mesmo se ela ainda estiver deslizando de um "peteleco" no iPhone
+// (senão o celular ignora o pulo e parece que travou).
+function rolarPara(lista, y) {
+  lista.style.overflowY = 'hidden';
+  lista.scrollTop = y;
+  requestAnimationFrame(() => { lista.style.overflowY = ''; lista.scrollTop = y; });
+}
+
 function ligarIndice() {
   const az = $('#az');
   const bolha = $('#azBubble');
   const lista = $('#pkList');
+  let ativo = false;
+  let ultima = -1;
+  let esconder = 0;
   const irPara = (y) => {
     const r = az.getBoundingClientRect();
     const k = Math.max(0, Math.min(ALFABETO.length - 1, Math.floor(((y - r.top) / r.height) * ALFABETO.length)));
+    if (k === ultima) return;
+    ultima = k;
     // se a letra não tem produto, vai para a próxima que tiver
     let alvo = null;
     for (let j = k; j < ALFABETO.length && !alvo; j++) alvo = document.getElementById(`pk-${ALFABETO[j]}`);
     for (let j = k - 1; j >= 0 && !alvo; j--) alvo = document.getElementById(`pk-${ALFABETO[j]}`);
     bolha.textContent = ALFABETO[k];
     bolha.hidden = false;
-    if (alvo) lista.scrollTop = alvo.offsetTop;
+    if (alvo) rolarPara(lista, alvo.offsetTop);
   };
-  az.addEventListener('pointerdown', (e) => {
-    if (az.classList.contains('off')) return;
-    e.preventDefault();
-    az.setPointerCapture(e.pointerId);
+  const comecar = (y) => {
+    if (az.classList.contains('off')) return false;
+    ativo = true; ultima = -1; clearTimeout(esconder);
     az.classList.add('ativo');
-    irPara(e.clientY);
+    irPara(y);
+    return true;
+  };
+  const soltar = () => {
+    if (!ativo) return;
+    ativo = false;
+    az.classList.remove('ativo');
+    esconder = setTimeout(() => { bolha.hidden = true; }, 400);
+  };
+  // Toque (iPhone e Android): eventos de toque seguem o dedo mesmo se ele sair da barrinha.
+  az.addEventListener('touchstart', (e) => { if (comecar(e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+  az.addEventListener('touchmove', (e) => { if (ativo) { e.preventDefault(); irPara(e.touches[0].clientY); } }, { passive: false });
+  az.addEventListener('touchend', soltar);
+  az.addEventListener('touchcancel', soltar);
+  // Mouse (computador)
+  az.addEventListener('mousedown', (e) => {
+    if (!comecar(e.clientY)) return;
+    e.preventDefault();
+    const mover = (ev) => irPara(ev.clientY);
+    const fim = () => { soltar(); removeEventListener('mousemove', mover); removeEventListener('mouseup', fim); };
+    addEventListener('mousemove', mover);
+    addEventListener('mouseup', fim);
   });
-  az.addEventListener('pointermove', (e) => { if (az.hasPointerCapture(e.pointerId)) irPara(e.clientY); });
-  const soltar = () => { az.classList.remove('ativo'); setTimeout(() => { bolha.hidden = true; }, 350); };
-  az.addEventListener('pointerup', soltar);
-  az.addEventListener('pointercancel', soltar);
 }
 
 // ---------- arrastar para a esquerda para apagar ----------
