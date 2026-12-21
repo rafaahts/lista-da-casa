@@ -259,3 +259,26 @@ dialog h2 { font-size: 19px; font-weight: 500; }
 .pk-list.sem-az { padding-right: 16px; }
 
 .pk-grp { position: relative; }
+
+/* login com e-mail */
+.center.login { justify-content: flex-start; padding-top: max(48px, env(safe-area-inset-top)); gap: 12px; }
+.center.login .logo-img.big { width: 92px; height: 92px; }
+.center.login .tagline { margin-bottom: 14px; }
+.login-box { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.login-box label { color: #C9D2DE; }
+.login-box input { border: 0; }
+.seg-dark { background: rgba(255,255,255,.1); }
+.seg-dark button { color: #C9D2DE; }
+.seg-dark button.on { background: var(--paper); color: var(--navy); }
+.senha { position: relative; display: block; }
+.senha input { padding-right: 86px; }
+.senha .ver { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: var(--paper); color: var(--navy); font-size: 13px; font-weight: 600; }
+.login-box .dica { font-size: 13px; color: #9AA8BC; margin-top: -4px; }
+.login-box .err { background: #FBECEC; color: #8E2B2E; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.login-box .err.ok { background: #E7F1EC; color: #1F5C3E; }
+.login-box .btn-light { max-width: none; border: 0; margin-top: 2px; }
+.link-light { background: none; border: 0; color: #C9D2DE; font-size: 14px; text-decoration: underline; padding: 6px; align-self: center; }
+.ou { width: 100%; max-width: 320px; display: flex; align-items: center; gap: 12px; color: #9AA8BC; font-size: 13px; margin: 4px 0; }
+.ou::before, .ou::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.18); }
+.btn-outline-light { width: 100%; max-width: 320px; background: transparent; color: var(--paper); border: 1px solid rgba(255,255,255,.35); }
+.btn-outline-light .ic { width: 20px; height: 20px; }

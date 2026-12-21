@@ -21,7 +21,7 @@ export const mode = 'demo';
 export function onAuth(cb) {
   const fire = () => {
     const s = load().session;
-    cb(s ? { uid: s.uid, name: s.name, photo: null } : null);
+    cb(s ? { uid: s.uid, name: s.name || '', email: s.email || '', photo: null } : null);
   };
   fire();
   let last = JSON.stringify(load().session);
@@ -38,6 +38,24 @@ export async function signIn() {
   db.session = { uid, name };
   save(db);
 }
+
+function erro(code) { const e = new Error(code); e.code = code; return e; }
+export async function emailEntrar(email, senha) {
+  const db = load();
+  const c = (db.contas || {})[email.toLowerCase()];
+  if (!c || c.senha !== senha) throw erro('auth/invalid-credential');
+  db.session = { uid: c.uid, name: '', email }; save(db);
+}
+export async function emailCriar(email, senha) {
+  const db = load();
+  db.contas = db.contas || {};
+  const k = email.toLowerCase();
+  if (db.contas[k]) throw erro('auth/email-already-in-use');
+  if (senha.length < 6) throw erro('auth/weak-password');
+  db.contas[k] = { senha, uid: 'u_' + id() };
+  db.session = { uid: db.contas[k].uid, name: '', email }; save(db);
+}
+export async function emailEsqueci() {}
 
 export async function signOut() {
   const db = load();

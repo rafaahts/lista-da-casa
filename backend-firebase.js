@@ -1,9 +1,10 @@
-// Versão real: login com Google e lista sincronizada pelo Firebase.
+// Versão real: login com e-mail ou Google e lista sincronizada pelo Firebase.
 import { firebaseConfig } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   onAuthStateChanged, signOut as fbSignOut,
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -21,7 +22,7 @@ export const mode = 'firebase';
 const now = () => Date.now();
 
 export function onAuth(cb) {
-  onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, name: u.displayName || '', photo: u.photoURL } : null));
+  onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, name: u.displayName || '', email: u.email || '', photo: u.photoURL } : null));
 }
 
 export async function signIn() {
@@ -39,6 +40,12 @@ export async function signIn() {
 }
 
 export const signOut = () => fbSignOut(auth);
+
+// Login com qualquer e-mail (Gmail, Hotmail, Outlook, iCloud...) e senha.
+auth.languageCode = 'pt-BR';
+export const emailEntrar = (email, senha) => signInWithEmailAndPassword(auth, email, senha);
+export const emailCriar = (email, senha) => createUserWithEmailAndPassword(auth, email, senha);
+export const emailEsqueci = (email) => sendPasswordResetEmail(auth, email);
 
 export async function getProfile(uid) {
   const s = await getDoc(doc(db, 'users', uid));

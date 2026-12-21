@@ -95,20 +95,94 @@ function toast(msg, undo) {
 const falhou = (e) => { console.error(e); toast('Não deu certo. Confira a internet e tente de novo.'); };
 
 // ---------- telas: entrada ----------
+const MSG_LOGIN = {
+  'auth/invalid-credential': 'E-mail ou senha não conferem. Confira, ou crie uma conta se ainda não tiver.',
+  'auth/wrong-password': 'Senha errada. Tente de novo ou toque em "Esqueci minha senha".',
+  'auth/user-not-found': 'Não achamos conta com esse e-mail. Toque em "Criar conta".',
+  'auth/invalid-email': 'Esse e-mail não parece certo. Confira se digitou tudo.',
+  'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Toque em "Entrar".',
+  'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+  'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/network-request-failed': 'Sem internet. Confira a conexão e tente de novo.',
+  'auth/operation-not-allowed': 'Login por e-mail ainda não está ligado no app.',
+};
+
 function telaLogin() {
+  let criar = false;
   app.innerHTML = `
-    <main class="center">
+    <main class="center login">
       <img class="logo-img big" src="icons/icon.svg" alt="">
       <h1 class="brand">Compras da casa</h1>
       <p class="tagline">COMPRAS EM FAMÍLIA</p>
-      <button class="btn btn-light" id="entrar">${B.mode === 'demo' ? 'Entrar no modo teste' : `${ic('google')} Entrar com Google`}</button>
-      ${B.mode === 'demo' ? '<p class="note">Modo teste: os dados ficam só neste aparelho até o Firebase ser ligado.</p>' : ''}
+      <form id="fLogin" class="login-box" novalidate>
+        <div class="seg seg-dark" role="tablist">
+          <button type="button" data-m="entrar" class="on">Entrar</button>
+          <button type="button" data-m="criar">Criar conta</button>
+        </div>
+        <label>Seu e-mail<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@hotmail.com" required></label>
+        <label>Senha
+          <span class="senha">
+            <input name="senha" type="password" autocomplete="current-password" minlength="6" required>
+            <button type="button" class="ver" id="verSenha">Mostrar</button>
+          </span>
+        </label>
+        <p class="dica" id="dicaSenha" hidden>Use pelo menos 6 caracteres.</p>
+        <p class="err" id="errLogin" role="alert" hidden></p>
+        <button class="btn btn-light" type="submit" id="btnEmail">Entrar</button>
+        <button type="button" class="link-light" id="esqueci">Esqueci minha senha</button>
+      </form>
+      <div class="ou"><span>ou</span></div>
+      <button class="btn btn-outline-light" id="entrarGoogle">${B.mode === 'demo' ? 'Entrar no modo teste (sem senha)' : `${ic('google')} Entrar com Google`}</button>
+      ${B.mode === 'demo' ? '<p class="note">Modo teste: os dados ficam só neste aparelho.</p>' : ''}
     </main>`;
-  $('#entrar').onclick = () => B.signIn().catch(falhou);
+  const f = $('#fLogin');
+  const errEl = $('#errLogin');
+  const mostrarErro = (m) => { errEl.textContent = m; errEl.hidden = !m; errEl.classList.toggle('ok', false); };
+  const modo = (c) => {
+    criar = c;
+    f.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', (b.dataset.m === 'criar') === c));
+    $('#btnEmail').textContent = c ? 'Criar conta' : 'Entrar';
+    f.senha.autocomplete = c ? 'new-password' : 'current-password';
+    $('#dicaSenha').hidden = !c;
+    $('#esqueci').hidden = c;
+    mostrarErro('');
+  };
+  f.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => modo(b.dataset.m === 'criar'));
+  $('#verSenha').onclick = () => {
+    const ver = f.senha.type === 'password';
+    f.senha.type = ver ? 'text' : 'password';
+    $('#verSenha').textContent = ver ? 'Esconder' : 'Mostrar';
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const email = f.email.value.trim();
+    const senha = f.senha.value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return mostrarErro(MSG_LOGIN['auth/invalid-email']);
+    if (criar && senha.length < 6) return mostrarErro(MSG_LOGIN['auth/weak-password']);
+    if (!senha) return mostrarErro('Digite sua senha.');
+    const btn = $('#btnEmail');
+    btn.disabled = true; btn.textContent = 'Aguarde…';
+    try {
+      await (criar ? B.emailCriar(email, senha) : B.emailEntrar(email, senha));
+    } catch (er) {
+      mostrarErro(MSG_LOGIN[er.code] || 'Não deu certo. Tente de novo.');
+      btn.disabled = false; btn.textContent = criar ? 'Criar conta' : 'Entrar';
+    }
+  };
+  $('#esqueci').onclick = async () => {
+    const email = f.email.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) { mostrarErro('Escreva seu e-mail acima e toque de novo em "Esqueci minha senha".'); f.email.focus(); return; }
+    try {
+      await B.emailEsqueci(email);
+      mostrarErro(`Se existir conta com ${email}, mandamos um link para criar uma senha nova. Olhe também o lixo eletrônico (spam).`);
+      errEl.classList.add('ok');
+    } catch (er) { mostrarErro(MSG_LOGIN[er.code] || 'Não deu para mandar o e-mail agora.'); }
+  };
+  $('#entrarGoogle').onclick = () => B.signIn().catch(falhou);
 }
 
 function telaBoasVindas() {
-  const primeiroNome = (S.user.name || '').split(' ')[0].toLowerCase();
+  const primeiroNome = (S.user.name || (S.user.email || '').split('@')[0].replace(/[._\d]+/g, ' ').trim() || '').split(' ')[0].toLowerCase();
   const nick = S.profile?.nickname || primeiroNome;
   const conviteUrl = new URLSearchParams(location.search).get('convite') || '';
   app.innerHTML = `
