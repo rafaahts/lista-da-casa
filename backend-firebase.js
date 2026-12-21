@@ -82,7 +82,11 @@ export async function joinCasa(user, { codigo, nick, parentesco }) {
 
 export function watchCasa(casaId, cb) {
   return onSnapshot(doc(db, 'casas', casaId),
-    (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null),
+    (s) => {
+      // sem internet e sem cópia guardada: espera, não expulsa a pessoa da casa
+      if (!s.exists() && s.metadata.fromCache) return;
+      cb(s.exists() ? { id: s.id, ...s.data() } : null);
+    },
     () => cb(null));
 }
 
@@ -91,15 +95,23 @@ export function watchItens(casaId, cb) {
     (qs) => cb(qs.docs.map((d) => ({ id: d.id, ...d.data() }))));
 }
 
+// Sem internet o Firebase grava na hora no aparelho, mas só "termina" quando chega ao servidor.
+// Por isso não esperamos: a tela já atualiza na hora e a sincronização acontece quando a internet voltar.
+const semEsperar = (p) => { p.catch((e) => console.error('Falha ao sincronizar', e)); };
+
 export async function addItem(casaId, data) {
-  const r = await addDoc(collection(db, 'casas', casaId, 'itens'), { ...data, criadoEm: now(), atualizadoEm: now() });
-  return r.id;
+  const ref = doc(collection(db, 'casas', casaId, 'itens'));
+  semEsperar(setDoc(ref, { ...data, criadoEm: now(), atualizadoEm: now() }));
+  return ref.id;
 }
 
-export const updateItem = (casaId, itemId, patch) =>
-  updateDoc(doc(db, 'casas', casaId, 'itens', itemId), { ...patch, atualizadoEm: now() });
+export async function updateItem(casaId, itemId, patch) {
+  semEsperar(updateDoc(doc(db, 'casas', casaId, 'itens', itemId), { ...patch, atualizadoEm: now() }));
+}
 
-export const deleteItem = (casaId, itemId) => deleteDoc(doc(db, 'casas', casaId, 'itens', itemId));
+export async function deleteItem(casaId, itemId) {
+  semEsperar(deleteDoc(doc(db, 'casas', casaId, 'itens', itemId)));
+}
 
 export const updateMember = (casaId, uid, data) =>
   updateDoc(doc(db, 'casas', casaId), Object.fromEntries(Object.entries(data).map(([k, v]) => [`membros.${uid}.${k}`, v])));

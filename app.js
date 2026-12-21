@@ -239,6 +239,7 @@ function telaBoasVindas() {
       }
       await B.saveProfile(S.user.uid, { nickname: nick, casaId });
       S.profile = { nickname: nick, casaId };
+      guardarPerfil();
       if (conviteUrl) history.replaceState(null, '', location.pathname);
       conectar(casaId);
     } catch (e) { btn.disabled = false; falhou(e); }
@@ -261,6 +262,7 @@ function conectar(casaId) {
     if (!casa || !casa.memberIds?.includes(S.user.uid)) {
       desconectar();
       S.profile = { ...S.profile, casaId: null };
+      guardarPerfil();
       return telaBoasVindas();
     }
     S.casa = casa;
@@ -720,7 +722,7 @@ function ligarFamilia() {
   $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Convite copiado'); } catch { toast(c.codigo); } };
   $('#logout').onclick = () => { desconectar(); B.signOut(); };
   $('#leave').onclick = () => confirmar('Sair desta casa?', 'Você deixa de ver a lista. Dá para voltar depois com o código.', 'Sair da casa', async () => {
-    const id = c.id; desconectar(); await B.leaveCasa(id, S.user.uid); S.profile = { ...S.profile, casaId: null }; telaBoasVindas();
+    const id = c.id; desconectar(); await B.leaveCasa(id, S.user.uid); S.profile = { ...S.profile, casaId: null }; guardarPerfil(); telaBoasVindas();
   });
   $('#editMe').onclick = () => editarEu();
 }
@@ -811,6 +813,7 @@ function editarEu() {
     if (!nick) { ev.preventDefault(); return; }
     try {
       await B.updateMember(S.casa.id, S.user.uid, { nick, parentesco: ev.target.par.value });
+      S.profile = { ...S.profile, nickname: nick }; guardarPerfil();
       await B.saveProfile(S.user.uid, { nickname: nick });
     } catch (e) { falhou(e); }
   };
@@ -828,15 +831,52 @@ function confirmar(titulo, texto, botao, fn) {
 }
 
 // ---------- início ----------
+// O perfil (apelido e casa) fica guardado no aparelho: o app abre na hora, até sem internet,
+// e confere com o servidor em segundo plano.
+const PERFIL_KEY = 'perfil-v1';
+function perfilGuardado(uid) {
+  try { const p = JSON.parse(localStorage.getItem(PERFIL_KEY)); return p?.uid === uid ? p.dados : null; } catch { return null; }
+}
+function guardarPerfil() {
+  try { localStorage.setItem(PERFIL_KEY, JSON.stringify({ uid: S.user?.uid, dados: S.profile })); } catch {}
+}
+const pronto = (p) => !!(p?.casaId && p?.nickname);
+
 B.onAuth(async (user) => {
   desconectar();
   S.user = user;
-  if (!user) return telaLogin();
+  if (!user) { try { localStorage.removeItem(PERFIL_KEY); } catch {} telaLogin(); return window.fecharAbertura?.(); }
+  const local = perfilGuardado(user.uid);
+  if (pronto(local)) {
+    S.profile = local;
+    conectar(local.casaId);
+    window.fecharAbertura?.();
+    B.getProfile(user.uid).then((p) => {
+      if (!p || S.user?.uid !== user.uid) return;
+      const mudouCasa = p.casaId !== S.profile?.casaId;
+      S.profile = p; guardarPerfil();
+      if (mudouCasa) { if (pronto(p)) conectar(p.casaId); else telaBoasVindas(); }
+    }).catch(() => {});
+    return;
+  }
   try { S.profile = await B.getProfile(user.uid); } catch (e) { S.profile = null; console.error(e); }
-  if (S.profile?.casaId && S.profile?.nickname) conectar(S.profile.casaId);
+  guardarPerfil();
+  if (pronto(S.profile)) conectar(S.profile.casaId);
   else telaBoasVindas();
+  window.fecharAbertura?.();
 });
 
+// Guarda o app no aparelho (abre rápido e funciona sem internet).
+// Quando sai versão nova, ela é baixada em segundo plano e o app recarrega sozinho uma vez.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const tinha = !!navigator.serviceWorker.controller;
+  let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!tinha || recarregou) return;
+    recarregou = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
 }

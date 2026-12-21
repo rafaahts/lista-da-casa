@@ -11,13 +11,91 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Compras da casa">
+
+  <!-- Baixa tudo ao mesmo tempo, em vez de um arquivo depois do outro -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="config.js">
+  <link rel="modulepreload" href="backend-firebase.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js">
   <link rel="stylesheet" href="styles.css">
+
+  <!-- Abertura: a casa chega com zoom e um efeito de água. Fica aqui dentro para aparecer na hora. -->
+  <style>
+    #abertura { position: fixed; inset: 0; z-index: 100; background: #1B2A41; display: grid; place-items: center;
+      transition: opacity .45s ease, transform .45s ease; }
+    #abertura.sai { opacity: 0; transform: scale(1.06); pointer-events: none; }
+    #abertura .palco { position: relative; width: 180px; height: 180px; display: grid; place-items: center; }
+    #abertura .onda { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+      border-radius: 50%; border: 2px solid rgba(244, 246, 249, .5); opacity: 0; animation: onda 1.8s cubic-bezier(.2, .6, .3, 1) infinite; }
+    #abertura .onda:nth-child(2) { animation-delay: .45s; }
+    #abertura .onda:nth-child(3) { animation-delay: .9s; }
+    #abertura .casa { position: relative; width: 128px; height: 128px; animation: chega 1.25s cubic-bezier(.16, 1, .3, 1) both; }
+    #abertura .nome { position: absolute; left: 0; right: 0; bottom: calc(50% - 140px); text-align: center; color: #F4F6F9;
+      font: 500 22px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; letter-spacing: .3px;
+      opacity: 0; animation: aparece .6s .75s ease forwards; }
+    @keyframes chega { 0% { transform: scale(2.6); opacity: 0; filter: blur(6px); } 35% { opacity: 1; } 100% { transform: scale(1); opacity: 1; filter: blur(0); } }
+    @keyframes onda { 0% { transform: scale(.6); opacity: .0; } 15% { opacity: .55; } 100% { transform: scale(2.4); opacity: 0; } }
+    @keyframes aparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      #abertura .casa, #abertura .nome { animation: aparece .3s ease forwards; }
+      #abertura .onda { display: none; }
+    }
+  </style>
 </head>
 <body>
-  <div id="app"><div class="splash"><img src="icons/icon.svg" alt="" width="72" height="72"></div></div>
+  <div id="abertura" aria-hidden="true">
+    <div class="palco">
+      <span class="onda"></span><span class="onda"></span><span class="onda"></span>
+      <svg class="casa" viewBox="0 0 512 512">
+        <defs>
+          <!-- efeito água: o desenho ondula e vai acalmando -->
+          <filter id="agua" x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="3" result="ruido">
+              <animate attributeName="baseFrequency" dur="1.6s" values="0.012 0.03;0.02 0.045;0.012 0.03" repeatCount="indefinite"/>
+            </feTurbulence>
+            <feDisplacementMap in="SourceGraphic" in2="ruido" scale="0" xChannelSelector="R" yChannelSelector="G">
+              <animate attributeName="scale" dur="1.4s" values="46;18;6;0" keyTimes="0;0.4;0.75;1" fill="freeze"/>
+            </feDisplacementMap>
+          </filter>
+        </defs>
+        <g filter="url(#agua)">
+          <rect width="512" height="512" rx="112" fill="#24365299"/>
+          <g transform="translate(76 70) scale(15)" fill="none" stroke="#F4F6F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12H3l9-9 9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M10 12h4v4h-4z"/>
+          </g>
+          <circle cx="380" cy="384" r="126" fill="#1B2A41"/>
+          <g transform="translate(282 290) scale(8)" fill="none" stroke="#F4F6F9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="19" r="2"/><circle cx="17" cy="19" r="2"/><path d="M17 17H6V3H4"/><path d="M6 5l14 1-1 7H6"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <p class="nome">Compras da casa</p>
+  </div>
+  <script>
+    // Fecha a abertura quando o app estiver pronto (mas deixa a animação aparecer inteira).
+    (function () {
+      var inicio = Date.now(), fechou = false;
+      window.fecharAbertura = function () {
+        if (fechou) return; fechou = true;
+        var espera = Math.max(0, 1300 - (Date.now() - inicio));
+        setTimeout(function () {
+          var a = document.getElementById('abertura');
+          if (!a) return;
+          a.classList.add('sai');
+          setTimeout(function () { a.remove(); }, 500);
+        }, espera);
+      };
+      setTimeout(window.fecharAbertura, 8000); // segurança: nunca fica presa
+    })();
+  </script>
+  <div id="app"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <dialog id="dlg"></dialog>
-  <datalist id="sugestoes"></datalist>
   <script type="module" src="app.js"></script>
 </body>
 </html>
